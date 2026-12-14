@@ -16,6 +16,7 @@ from app.db.models import (
     Application,
     Chat,
     Match,
+    Message,
     Profile,
     User,
 )
@@ -28,10 +29,15 @@ from app.db.schemas import (
     ApplicationOut,
     ProfileOut,
 )
+from app.services.chat import get_or_create_match_chat
 from app.services.notifications import notify
 
 router = APIRouter(prefix="/api/announcements", tags=["Объявления (UC-10)"])
 applications_router = APIRouter(prefix="/api/applications", tags=["Заявки (UC-10)"])
+
+DEFAULT_APPLICATION_MESSAGE = (
+    "Здравствуйте! Хочу откликнуться на ваше объявление и обсудить подселение."
+)
 
 
 def _announcement_out(db: Session, announcement: Announcement) -> AnnouncementOut:
@@ -45,6 +51,17 @@ def _application_out(db: Session, application: Application) -> ApplicationOut:
     out = ApplicationOut.model_validate(application)
     applicant = db.query(Profile).filter(Profile.user_id == application.applicant_id).first()
     out.applicant_profile = ProfileOut.model_validate(applicant) if applicant else None
+    announcement = db.get(Announcement, application.announcement_id)
+    if announcement is not None:
+        first, second = sorted((announcement.user_id, application.applicant_id))
+        match = (
+            db.query(Match)
+            .filter(Match.user1_id == first, Match.user2_id == second)
+            .first()
+        )
+        if match is not None:
+            chat = db.query(Chat).filter(Chat.match_id == match.id).first()
+            out.chat_id = chat.id if chat else None
     return out
 
 
@@ -223,13 +240,36 @@ def apply_to_announcement(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Заявка уже подана"
         )
+    # Заявка сразу создаёт совпадение и чат, чтобы у арендатора и владельца
+    # была возможность общаться без ожидания отдельного подтверждения.
+    _, chat, _ = get_or_create_match_chat(
+        db, announcement.user_id, current_user.id
+    )
+    initial_message = (payload.message or "").strip() or DEFAULT_APPLICATION_MESSAGE
+    db.add(
+        Message(
+            chat_id=chat.id,
+            sender_id=current_user.id,
+            content=initial_message,
+        )
+    )
+
     application = Application(
         announcement_id=announcement_id,
         applicant_id=current_user.id,
         message=payload.message,
     )
     db.add(application)
-    notify(db, announcement.user_id, "application", "Новая заявка на подселение")
+
+    applicant = db.query(Profile).filter(Profile.user_id == current_user.id).first()
+    applicant_name = applicant.first_name if applicant else "пользователь"
+    notify(
+        db,
+        announcement.user_id,
+        "application",
+        f"Новая заявка на подселение от {applicant_name}",
+        chat_id=chat.id,
+    )
     db.commit()
     db.refresh(application)
     return _application_out(db, application)
@@ -289,18 +329,16 @@ def decide_application(
         )
     application.status = payload.status
     if payload.status == "accepted":
-        first, second = sorted((announcement.user_id, application.applicant_id))
-        match = (
-            db.query(Match)
-            .filter(Match.user1_id == first, Match.user2_id == second)
-            .first()
+        _, chat, _ = get_or_create_match_chat(
+            db, announcement.user_id, application.applicant_id
         )
-        if match is None:
-            match = Match(user1_id=first, user2_id=second)
-            db.add(match)
-            db.flush()
-            db.add(Chat(match_id=match.id))
-        notify(db, application.applicant_id, "application", "Заявка принята! Чат создан")
+        notify(
+            db,
+            application.applicant_id,
+            "application",
+            "Заявка принята! Чат создан",
+            chat_id=chat.id,
+        )
     else:
         notify(db, application.applicant_id, "application", "Заявка отклонена")
     db.commit()

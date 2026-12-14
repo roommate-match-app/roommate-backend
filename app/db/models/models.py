@@ -195,7 +195,6 @@ class Profile(Base):
         nullable=False,
     )
     first_name = Column(String(50), nullable=False)
-    last_name = Column(String(50), nullable=False)
     age = Column(Integer, nullable=False)
     gender = Column(String(10), nullable=False)
     city = Column(String(100), nullable=False)
@@ -722,6 +721,11 @@ class Notification(Base):
     )
     type = Column(String(20), nullable=False)
     body = Column(Text, nullable=False)
+    chat_id = Column(
+        Uuid(as_uuid=True),
+        ForeignKey("chats.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     is_read = Column(Boolean, nullable=False, default=False, server_default=text("FALSE"))
     created_at = Column(DateTime, nullable=False, server_default=func.current_timestamp())
 

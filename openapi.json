@@ -3162,6 +3162,18 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
           "applicant_profile": {
             "anyOf": [
               {
@@ -3892,6 +3904,18 @@
             "type": "string",
             "title": "Body"
           },
+          "chat_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chat Id"
+          },
           "is_read": {
             "type": "boolean",
             "title": "Is Read"
@@ -4190,11 +4214,6 @@
             "maxLength": 50,
             "title": "First Name"
           },
-          "last_name": {
-            "type": "string",
-            "maxLength": 50,
-            "title": "Last Name"
-          },
           "age": {
             "type": "integer",
             "maximum": 99.0,
@@ -4282,7 +4301,6 @@
         "type": "object",
         "required": [
           "first_name",
-          "last_name",
           "age",
           "gender",
           "city",
@@ -4306,10 +4324,6 @@
           "first_name": {
             "type": "string",
             "title": "First Name"
-          },
-          "last_name": {
-            "type": "string",
-            "title": "Last Name"
           },
           "age": {
             "type": "integer",
@@ -4400,7 +4414,6 @@
           "id",
           "user_id",
           "first_name",
-          "last_name",
           "age",
           "gender",
           "city",
@@ -4422,18 +4435,6 @@
               }
             ],
             "title": "First Name"
-          },
-          "last_name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 50
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Name"
           },
           "age": {
             "anyOf": [

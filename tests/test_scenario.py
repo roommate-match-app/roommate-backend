@@ -5,7 +5,6 @@ BOB = {"email": "bob@example.com", "password": "password123"}
 
 ALICE_PROFILE = {
     "first_name": "Alice",
-    "last_name": "Ivanova",
     "age": 24,
     "gender": "female",
     "city": "Moscow",
@@ -24,7 +23,6 @@ ALICE_PROFILE = {
 
 BOB_PROFILE = {
     "first_name": "Bob",
-    "last_name": "Petrov",
     "age": 27,
     "gender": "male",
     "city": "Moscow",
@@ -163,7 +161,25 @@ def test_full_scenario(client):
         headers=_auth(bob),
     )
     assert application.status_code == 201, application.text
-    application_id = application.json()["id"]
+    application_data = application.json()
+    application_id = application_data["id"]
+
+    # Заявка автоматически создаёт чат и отправляет владельцу короткое сообщение.
+    application_chat_id = application_data["chat_id"]
+    assert application_chat_id is not None
+    application_messages = client.get(
+        f"/api/chats/{application_chat_id}/messages", headers=_auth(alice)
+    ).json()
+    assert any(item["content"] == "Возьмёте?" for item in application_messages)
+
+    owner_notifications = client.get(
+        "/api/notifications", headers=_auth(alice)
+    ).json()
+    application_notifications = [
+        item for item in owner_notifications if item["type"] == "application"
+    ]
+    assert application_notifications
+    assert application_notifications[0]["chat_id"] == application_chat_id
 
     decided = client.patch(
         f"/api/applications/{application_id}",

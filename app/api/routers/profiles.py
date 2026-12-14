@@ -119,7 +119,7 @@ def upsert_my_preferences(
     profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
     if profile is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Сначала создайте анкету (UC-2)"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Сначала создайте анкету"
         )
     prefs = profile.preferences or Preferences()
     for field, value in payload.model_dump().items():

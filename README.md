@@ -15,7 +15,6 @@ app/
   db/
     database.py           # engine, SessionLocal, Base, get_db
     DB.sql                # справка: DDL-схема (генерируется из моделей)
-    seed.sql              # демонстрационные данные
     models/               # ORM-модели (20 таблиц)
     schemas/              # Pydantic-DTO
   api/
@@ -27,7 +26,7 @@ app/
 migrations/               # Alembic
 tests/                    # pytest-тесты (SQLite, без внешней БД)
 Dockerfile                # образ API
-docker-compose.yml        # postgres + api
+docker-compose.yml        # postgres + api + frontend
 ```
 
 ## Локальный запуск
@@ -41,59 +40,18 @@ docker-compose.yml        # postgres + api
 
 ### Вариант A: всё через Docker (рекомендуется)
 
+> Для сборки фронтенда каталоги `roommate-backend` и `roommate-frontend` должны лежать рядом:
+> `docker-compose.yml` использует build-context `../roommate-frontend`.
+
 ```bash
 docker compose up --build
 ```
 
-Поднимаются PostgreSQL и API; миграции применяются автоматически при старте контейнера.
-Swagger доступен на [http://localhost:8000/docs](http://localhost:8000/docs).
+Поднимаются PostgreSQL, API и фронтенд; миграции применяются автоматически при старте контейнера.
+- Сайт: [http://localhost](http://localhost)
+- Swagger API: [http://localhost:8000/docs](http://localhost:8000/docs)
 
-Загрузите демо-данные в пустую БД (из каталога `roommate-backend`):
-
-```powershell
-# PowerShell (Windows): оператор "<" не поддерживается — используйте конвейер
-Get-Content -Raw app/db/seed.sql | docker exec -i roommate_postgres psql -U roommate_user -d roommate_db
-```
-
-```bash
-# bash / macOS / Linux
-docker exec -i roommate_postgres psql -U roommate_user -d roommate_db < app/db/seed.sql
-```
-
-> `seed.sql` создан для пустой БД. Повторный запуск приведёт к ошибкам дублирования ключей —
-> чтобы перезагрузить данные с нуля, выполните `docker compose down -v && docker compose up --build`.
-
-#### Демо-данные к существующему аккаунту (`seed_demo.sql`)
-
-`app/db/seed_demo.sql` дополняет уже работающую БД: 22 анкеты с уникальными фото (Pinterest),
-8 объявлений о жилье и переписки от разных людей с текущим пользователем
-(по умолчанию `aleksejsolakov@gmail.com`, иначе — первый зарегистрированный аккаунт).
-Файл не конфликтует с `seed.sql` и требует наличия пользователя в БД.
-
-Изображения анкет и объявлений хранятся **локально** в каталоге загрузок (`uploads`,
-том `uploads_data`, раздаётся бэкендом по `/media`). Ссылки в БД имеют вид `/media/<имя>`.
-Скачать демонстрационные изображения в каталог загрузок можно скриптом:
-
-```bash
-# из каталога roommate-backend (требуется доступ к Pinterest)
-python scripts/seed_media.py
-```
-
-```powershell
-# PowerShell (Windows)
-docker cp app/db/seed_demo.sql roommate_postgres:/tmp/seed_demo.sql
-docker exec roommate_postgres psql -U roommate_user -d roommate_db -v ON_ERROR_STOP=1 -f /tmp/seed_demo.sql
-```
-
-```bash
-# bash / macOS / Linux
-docker cp app/db/seed_demo.sql roommate_postgres:/tmp/seed_demo.sql
-docker exec roommate_postgres psql -U roommate_user -d roommate_db -v ON_ERROR_STOP=1 -f /tmp/seed_demo.sql
-```
-
-Повторный запуск приведёт к дублированию ключей — сначала удалите демо-данные:
-`DELETE FROM notifications WHERE id::text LIKE 'd9%'; DELETE FROM users WHERE id::text LIKE 'd0000000-%';`
-(остальные записи удаляются каскадно).
+База создаётся пустой — пользователи, анкеты и объявления появляются через интерфейс сайта.
 
 ### Горячая перезагрузка бэкенда (dev)
 
@@ -107,15 +65,15 @@ docker exec roommate_postgres psql -U roommate_user -d roommate_db -v ON_ERROR_S
 
 5. Поднимите только БД: `docker compose up -d db`
 6. Примените миграции: `alembic upgrade head`
-7. (Опционально) Загрузите демо-данные: `psql "$env:DATABASE_URL" -f app/db/seed.sql`
-8. Запустите сервер: `uvicorn app.main:app --reload`
+7. Запустите сервер: `uvicorn app.main:app --reload`
 
 ### Настройки (`.env`)
 
 | Переменная | Назначение |
 | :--- | :--- |
-| `DATABASE_URL` | Строка подключения к PostgreSQL |
-| `SECRET_KEY` | Секрет для подписи JWT. **Обязателен** для `docker compose` (читается из `.env`). Сгенерировать: `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `DATABASE_URL` | Строка подключения к PostgreSQL. **Обязательна**, значения по умолчанию в коде нет |
+| `SECRET_KEY` | Секрет для подписи JWT. **Обязателен**, минимум 32 символа. Сгенерировать: `python -c "import secrets; print(secrets.token_hex(32))"` |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Параметры PostgreSQL для `docker compose`. Пароль хранится только в `.env` |
 | `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | Параметры JWT |
 | `CORS_ORIGINS` | Разрешённые источники: через запятую или JSON-массив |
 
@@ -128,6 +86,10 @@ docker exec roommate_postgres psql -U roommate_user -d roommate_db -v ON_ERROR_S
 Источник истины по схеме — ORM-модели `app/db/models/models.py` и миграции Alembic.
 Файл `app/db/DB.sql` носит справочный характер.
 
+> В репозитории одна чистая начальная миграция. Если локально остался старый Docker-том
+> с прежней схемой, удалите его командой `docker compose down -v` (локальные данные будут потеряны)
+> и запустите проект заново.
+
 ## Тесты
 
 ```
@@ -136,11 +98,6 @@ python -m pytest -q
 
 Тесты выполняются на SQLite и не требуют запущенного PostgreSQL.
 Интеграционный тест `tests/test_scenario.py` проходит сквозной сценарий UC-1..UC-10.
-
-## Пользователи демо-данных
-
-Пароль всех пользователей из `seed.sql`: `password123`
-`alice@example.com`, `bob@example.com`, `carol@example.com`, `admin@example.com`.
 
 ## API Документация (Контракты)
 
@@ -183,8 +140,8 @@ python -m ruff check .
 python -m pytest -q
 ```
 
-CI (GitHub Actions) прогоняет линт и тесты на SQLite, а также применяет миграции и
-загружает `seed.sql` на PostgreSQL.
+CI (GitHub Actions) прогоняет линт и тесты на SQLite, а также применяет миграции
+на временной PostgreSQL.
 
 ## Хранение данных и запуск в продакшене
 
@@ -212,14 +169,17 @@ cat backup.sql | docker exec -i roommate_postgres psql -U roommate_user -d roomm
 
 - Linux с Docker Engine и Docker Compose v2.
 - Домен и reverse-proxy (nginx/Caddy) для HTTPS.
-- `.env` с сильным `SECRET_KEY` и продакшн-`CORS_ORIGINS` (домен фронтенда; можно JSON-массивом).
+- Каталоги `roommate-backend` и `roommate-frontend` рядом друг с другом.
+- `.env` с сильным `SECRET_KEY` и продакшн-`CORS_ORIGINS` (домен; можно JSON-массивом).
 
 ### Запуск на сервере
 
 ```bash
-git clone <repo> && cd roommate-backend
-cp .env.example .env            # задать SECRET_KEY и CORS_ORIGINS
-docker compose up -d --build    # миграции (alembic upgrade head) применяются при старте api
+git clone <backend-repo> roommate-backend
+git clone <frontend-repo> roommate-frontend
+cd roommate-backend
+cp .env.example .env            # задать SECRET_KEY, DATABASE_URL, POSTGRES_* и CORS_ORIGINS
+docker compose up -d --build    # БД + API + фронтенд, миграции применяются при старте api
 ```
 
 > `docker-compose.override.yml` предназначен **только для локальной разработки** (публикует порт

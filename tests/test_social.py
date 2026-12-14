@@ -18,7 +18,6 @@ def _register(client, email: str) -> dict:
 def _profile(gender: str) -> dict:
     return {
         "first_name": "A",
-        "last_name": "B",
         "age": 25,
         "gender": gender,
         "city": "Москва",

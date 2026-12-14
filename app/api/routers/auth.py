@@ -26,7 +26,8 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> Token:
     existing = db.query(User).filter(User.email == payload.email).first()
     if existing is not None:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Email уже зарегистрирован"
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Эта электронная почта уже зарегистрирована",
         )
     user = User(email=payload.email, password_hash=hash_password(payload.password))
     db.add(user)
@@ -44,7 +45,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> Token:
     user = db.query(User).filter(User.email == payload.email).first()
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Неверный email или пароль"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Неверная электронная почта или пароль",
         )
     if user.is_blocked:
         raise HTTPException(
@@ -65,7 +67,7 @@ def refresh(payload: RefreshRequest) -> Token:
     if subject is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Недействительный refresh-токен",
+            detail="Недействительный токен обновления сессии",
         )
     return Token(
         access_token=create_access_token(subject),

@@ -10,11 +10,11 @@ from app.core.security import decode_access_token
 from app.db.database import get_db
 from app.db.models import Profile, User
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    token: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> User:
     credentials_exception = HTTPException(
@@ -22,6 +22,8 @@ def get_current_user(
         detail="Не удалось проверить учётные данные",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    if not token:
+        raise credentials_exception
     subject = decode_access_token(token)
     if subject is None:
         raise credentials_exception
@@ -48,7 +50,7 @@ def get_current_profile(
     if profile is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Сначала создайте анкету (UC-2)",
+            detail="Сначала создайте анкету",
         )
     return profile
 

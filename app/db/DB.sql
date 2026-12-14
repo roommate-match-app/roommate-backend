@@ -89,6 +89,7 @@ CREATE TABLE notifications (
 	user_id UUID NOT NULL, 
 	type VARCHAR(20) NOT NULL, 
 	body TEXT NOT NULL, 
+	chat_id UUID, 
 	is_read BOOLEAN DEFAULT FALSE NOT NULL, 
 	created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL, 
 	PRIMARY KEY (id), 
@@ -100,7 +101,6 @@ CREATE TABLE profiles (
 	id UUID DEFAULT gen_random_uuid() NOT NULL, 
 	user_id UUID NOT NULL, 
 	first_name VARCHAR(50) NOT NULL, 
-	last_name VARCHAR(50) NOT NULL, 
 	age INTEGER NOT NULL, 
 	gender VARCHAR(10) NOT NULL, 
 	city VARCHAR(100) NOT NULL, 
@@ -236,6 +236,10 @@ CREATE TABLE chats (
 	UNIQUE (match_id), 
 	FOREIGN KEY(match_id) REFERENCES matches (id) ON DELETE CASCADE
 );
+
+ALTER TABLE notifications
+	ADD CONSTRAINT fk_notifications_chat_id_chats
+	FOREIGN KEY(chat_id) REFERENCES chats (id) ON DELETE SET NULL;
 
 CREATE TABLE hobbies (
 	id UUID DEFAULT gen_random_uuid() NOT NULL, 

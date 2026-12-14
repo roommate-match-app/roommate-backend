@@ -9,7 +9,6 @@ def _profile(age=25, gender="male", city="Москва", district="Центра�
         id=None,
         user_id=None,
         first_name="Тест",
-        last_name="Тестов",
         age=age,
         gender=gender,
         city=city,

@@ -1,18 +1,19 @@
 import json
 from typing import Annotated
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "Roommate Match App"
-    DATABASE_URL: str = (
-        "postgresql://roommate_user:roommate_password@localhost:5432/roommate_db"
-    )
+    PROJECT_NAME: str = "КакДостатьСоседа"
+
+    # Обязательные настройки окружения. Значения берутся из .env или
+    # переменных окружения, чтобы в коде не оставалось секретов и паролей.
+    DATABASE_URL: str
+    SECRET_KEY: str = Field(..., min_length=32)
 
     # Настройки аутентификации (JWT)
-    SECRET_KEY: str = "change-me-in-production-please-set-a-strong-secret-key"
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     REFRESH_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 30
@@ -39,7 +40,11 @@ class Settings(BaseSettings):
         return value
 
     # Чтение переменных из файла .env, если он существует
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
 
 settings = Settings()

@@ -122,4 +122,5 @@ class ApplicationOut(BaseModel):
     message: str | None = None
     status: str
     created_at: datetime
+    chat_id: UUID | None = None
     applicant_profile: ProfileOut | None = None

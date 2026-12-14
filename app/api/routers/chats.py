@@ -157,7 +157,13 @@ def send_message(
     chat = _participant_chat(db, chat_id, current_user.id)
     message = Message(chat_id=chat_id, sender_id=current_user.id, content=payload.content)
     db.add(message)
-    notify(db, _peer_id(chat, db, current_user.id), "message", "Новое сообщение в чате")
+    notify(
+        db,
+        _peer_id(chat, db, current_user.id),
+        "message",
+        "Новое сообщение в чате",
+        chat_id=chat_id,
+    )
     db.commit()
     db.refresh(message)
     return message
@@ -212,6 +218,14 @@ async def chat_websocket(
                     continue
                 message = Message(chat_id=chat_id, sender_id=user_id, content=content)
                 db.add(message)
+                peer_id = match.user2_id if match.user1_id == user_id else match.user1_id
+                notify(
+                    db,
+                    peer_id,
+                    "message",
+                    "Новое сообщение в чате",
+                    chat_id=chat_id,
+                )
                 db.commit()
                 db.refresh(message)
                 await manager.broadcast(

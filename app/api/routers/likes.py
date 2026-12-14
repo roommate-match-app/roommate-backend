@@ -9,6 +9,7 @@ from app.api.deps import get_current_user
 from app.db.database import get_db
 from app.db.models import Chat, Like, Match, Profile, User
 from app.db.schemas import LikeOut, LikeResult, MatchOut, ProfileOut
+from app.services.chat import get_or_create_match_chat
 from app.services.notifications import notify
 
 router = APIRouter(prefix="/api/likes", tags=["Лайки (UC-6)"])
@@ -55,26 +56,24 @@ def like_user(
         db.commit()
         return LikeResult(matched=False)
 
-    first, second = sorted((current_user.id, user_id))
-    match = (
-        db.query(Match)
-        .filter(Match.user1_id == first, Match.user2_id == second)
-        .first()
+    match, chat, match_created = get_or_create_match_chat(
+        db, current_user.id, user_id
     )
-    chat = None
-    if match is None:
-        match = Match(user1_id=first, user2_id=second)
-        db.add(match)
-        db.flush()
-        notify(db, current_user.id, "match", "Взаимный интерес! Чат создан")
-        notify(db, user_id, "match", "Взаимный интерес! Чат создан")
-    else:
-        chat = db.query(Chat).filter(Chat.match_id == match.id).first()
-
-    if chat is None:
-        chat = Chat(match_id=match.id)
-        db.add(chat)
-        db.flush()
+    if match_created:
+        notify(
+            db,
+            current_user.id,
+            "match",
+            "Взаимный интерес! Чат создан",
+            chat_id=chat.id,
+        )
+        notify(
+            db,
+            user_id,
+            "match",
+            "Взаимный интерес! Чат создан",
+            chat_id=chat.id,
+        )
 
     db.commit()
     return LikeResult(matched=True, match_id=match.id, chat_id=chat.id)
@@ -142,6 +141,7 @@ def list_matches(
         .filter(
             (Match.user1_id == current_user.id) | (Match.user2_id == current_user.id)
         )
+        .order_by(Match.matched_at.desc())
         .all()
     )
     result: list[MatchOut] = []

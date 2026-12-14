@@ -2,11 +2,13 @@ import logging
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.routers import (
     admin,
@@ -25,6 +27,7 @@ from app.api.routers import (
 from app.core.config import settings
 from app.core.logging_config import configure_logging
 from app.core.middleware import RateLimitMiddleware, RequestContextMiddleware
+from app.core.validation_errors import HTTP_DETAILS_RU, translate_validation_errors
 from app.db.database import get_db
 
 configure_logging()
@@ -71,6 +74,31 @@ for router in (
     admin.router,
 ):
     app.include_router(router)
+
+
+# Ошибки валидации Pydantic/FastAPI — всегда по-русски и одной строкой.
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    detail = translate_validation_errors(exc.errors())
+    logger.info("Ошибка валидации на %s: %s", request.url.path, detail)
+    return JSONResponse(status_code=422, content={"detail": detail})
+
+
+# Стандартные HTTP-ошибки Starlette/FastAPI — переводим английские заглушки.
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(
+    request: Request, exc: StarletteHTTPException
+) -> JSONResponse:
+    detail = exc.detail
+    if isinstance(detail, str):
+        detail = HTTP_DETAILS_RU.get(detail, detail)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": detail},
+        headers=getattr(exc, "headers", None),
+    )
 
 
 # Единый обработчик необработанных ошибок

@@ -66,7 +66,6 @@ class PreferencesOut(PreferencesBase):
 
 class ProfileCreate(BaseModel):
     first_name: str = Field(..., max_length=50)
-    last_name: str = Field(..., max_length=50)
     age: int = Field(..., ge=18, le=99)
     gender: Literal["male", "female"]
     city: str = Field(..., max_length=100)
@@ -81,7 +80,6 @@ class ProfileCreate(BaseModel):
 
 class ProfileUpdate(BaseModel):
     first_name: str | None = Field(None, max_length=50)
-    last_name: str | None = Field(None, max_length=50)
     age: int | None = Field(None, ge=18, le=99)
     gender: Literal["male", "female"] | None = None
     city: str | None = Field(None, max_length=100)
@@ -100,7 +98,6 @@ class ProfileOut(BaseModel):
     id: UUID
     user_id: UUID
     first_name: str
-    last_name: str
     age: int
     gender: str
     city: str

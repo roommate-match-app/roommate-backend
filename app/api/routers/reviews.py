@@ -20,7 +20,7 @@ def _review_out(db: Session, review: Review) -> ReviewOut:
     out = ReviewOut.model_validate(review)
     reviewer = db.query(Profile).filter(Profile.user_id == review.reviewer_id).first()
     if reviewer is not None:
-        out.reviewer_name = f"{reviewer.first_name} {reviewer.last_name}"
+        out.reviewer_name = reviewer.first_name
     return out
 
 

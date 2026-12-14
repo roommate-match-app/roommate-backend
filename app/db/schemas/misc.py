@@ -14,6 +14,7 @@ class NotificationOut(BaseModel):
     user_id: UUID
     type: str
     body: str
+    chat_id: UUID | None = None
     is_read: bool
     created_at: datetime
 
