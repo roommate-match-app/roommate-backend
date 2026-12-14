@@ -113,7 +113,7 @@ def list_announcements(
     district: str | None = None,
     metro_station: str | None = None,
     max_price: int | None = Query(None, ge=0),
-    free: bool | None = None,
+    rental_type: str | None = Query(None, pattern="^(room|apartment)$"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     current_user: User = Depends(get_current_user),
@@ -138,8 +138,8 @@ def list_announcements(
         query = query.filter(Address.metro_station.ilike(metro_station))
     if max_price is not None:
         query = query.filter(Announcement.room_price <= max_price)
-    if free is not None:
-        query = query.filter(Announcement.free.is_(free))
+    if rental_type is not None:
+        query = query.filter(Announcement.rental_type == rental_type)
     query = query.filter(Announcement.hidden.is_(False))
     announcements = (
         query.order_by(Announcement.created_at.desc()).offset(offset).limit(limit).all()

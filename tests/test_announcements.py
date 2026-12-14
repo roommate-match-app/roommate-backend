@@ -224,6 +224,45 @@ def test_update_photos_replaces_set_and_removes_old_file(
     assert new_file.exists()
 
 
+def test_rental_type_filter_and_optional_district(client):
+    token = _register(client, "owner@example.com")
+    response = client.post(
+        "/api/profiles/me",
+        json={
+            "first_name": "Владелец",
+            "age": 25,
+            "gender": "female",
+            "city": "Москва",
+            "metro_station": "Охотный Ряд",
+        },
+        headers=_auth(token),
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["district"] == ""
+
+    room = client.post(
+        "/api/announcements",
+        json=_payload(title="Комната", rental_type="room", total_rooms=2),
+        headers=_auth(token),
+    )
+    assert room.status_code == 201, room.text
+    apartment = client.post(
+        "/api/announcements",
+        json=_payload(title="Квартира", rental_type="apartment", total_rooms=0),
+        headers=_auth(token),
+    )
+    assert apartment.status_code == 201, apartment.text
+
+    rooms = client.get(
+        "/api/announcements?rental_type=room", headers=_auth(token)
+    ).json()
+    assert {item["rental_type"] for item in rooms} == {"room"}
+    apartments = client.get(
+        "/api/announcements?rental_type=apartment", headers=_auth(token)
+    ).json()
+    assert {item["rental_type"] for item in apartments} == {"apartment"}
+
+
 def test_applications_count_is_returned(client):
     owner = _register(client, "owner@example.com")
     tenant = _register(client, "tenant@example.com")

@@ -1186,19 +1186,20 @@
             }
           },
           {
-            "name": "free",
+            "name": "rental_type",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "boolean"
+                  "type": "string",
+                  "pattern": "^(room|apartment)$"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Free"
+              "title": "Rental Type"
             }
           },
           {
@@ -2881,11 +2882,6 @@
             ],
             "title": "Description"
           },
-          "free": {
-            "type": "boolean",
-            "title": "Free",
-            "default": true
-          },
           "address": {
             "$ref": "#/components/schemas/AddressIn"
           },
@@ -2994,10 +2990,6 @@
             "format": "date-time",
             "title": "Created At"
           },
-          "free": {
-            "type": "boolean",
-            "title": "Free"
-          },
           "address": {
             "anyOf": [
               {
@@ -3059,8 +3051,7 @@
           "total_rooms",
           "area",
           "move_in_date",
-          "created_at",
-          "free"
+          "created_at"
         ],
         "title": "AnnouncementOut"
       },
@@ -3162,17 +3153,6 @@
               }
             ],
             "title": "Description"
-          },
-          "free": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Free"
           },
           "address": {
             "anyOf": [
@@ -4368,7 +4348,8 @@
           "district": {
             "type": "string",
             "maxLength": 100,
-            "title": "District"
+            "title": "District",
+            "default": ""
           },
           "metro_station": {
             "type": "string",
@@ -4436,7 +4417,6 @@
           "age",
           "gender",
           "city",
-          "district",
           "metro_station"
         ],
         "title": "ProfileCreate"

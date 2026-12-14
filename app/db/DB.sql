@@ -29,7 +29,6 @@ CREATE TABLE announcements (
 	move_in_date DATE NOT NULL, 
 	description TEXT, 
 	created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL, 
-	free BOOLEAN DEFAULT TRUE NOT NULL, 
 	PRIMARY KEY (id), 
 	CONSTRAINT check_announcement_price CHECK (room_price >= 0), 
 	CONSTRAINT check_announcement_rooms CHECK (total_rooms >= 0), 

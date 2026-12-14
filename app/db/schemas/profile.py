@@ -69,7 +69,7 @@ class ProfileCreate(BaseModel):
     age: int = Field(..., ge=18, le=99)
     gender: Literal["male", "female"]
     city: str = Field(..., max_length=100)
-    district: str = Field(..., max_length=100)
+    district: str = Field("", max_length=100)
     metro_station: str = Field(..., max_length=100)
     minutes_to_metro: int | None = Field(None, ge=0)
     bio: str | None = None

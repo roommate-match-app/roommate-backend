@@ -520,7 +520,6 @@ class Announcement(Base):
     move_in_date = Column(Date, nullable=False)
     description = Column(Text, nullable=True)
     created_at = Column(DateTime, nullable=False, server_default=func.current_timestamp())
-    free = Column(Boolean, nullable=False, default=True, server_default=text("TRUE"))
 
     __table_args__ = (
         CheckConstraint("room_price >= 0", name="check_announcement_price"),

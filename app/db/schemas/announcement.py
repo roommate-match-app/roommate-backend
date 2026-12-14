@@ -69,7 +69,6 @@ class AnnouncementCreate(BaseModel):
     area: int = Field(..., gt=0)
     move_in_date: date
     description: str | None = None
-    free: bool = True
     address: AddressIn
     rules: RulesIn | None = None
     amenities: AmenitiesIn | None = None
@@ -85,7 +84,6 @@ class AnnouncementUpdate(BaseModel):
     area: int | None = Field(None, gt=0)
     move_in_date: date | None = None
     description: str | None = None
-    free: bool | None = None
     address: AddressIn | None = None
     rules: RulesIn | None = None
     amenities: AmenitiesIn | None = None
@@ -106,7 +104,6 @@ class AnnouncementOut(BaseModel):
     move_in_date: date
     description: str | None = None
     created_at: datetime
-    free: bool
     address: AddressOut | None = None
     rules: RulesOut | None = None
     amenities: AmenitiesOut | None = None
