@@ -19,7 +19,7 @@ git pull --ff-only
 
 echo "==> Пересобираем и запускаем контейнеры"
 cd "$BACKEND"
-docker compose -f docker-compose.yml up -d --build
+docker compose -f docker-compose.yml up -d --build --wait
 
 echo "==> Статус контейнеров"
 docker compose -f docker-compose.yml ps
