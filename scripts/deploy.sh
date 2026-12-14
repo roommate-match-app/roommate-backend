@@ -25,7 +25,18 @@ echo "==> Статус контейнеров"
 docker compose -f docker-compose.yml ps
 
 echo "==> Проверка сайта"
-curl -fsS --max-time 20 http://127.0.0.1/health
+for attempt in $(seq 1 30); do
+  if curl -fsS --max-time 5 http://127.0.0.1/health >/dev/null 2>&1; then
+    break
+  fi
+  if [ "$attempt" -eq 30 ]; then
+    echo "Сайт не ответил за 60 секунд" >&2
+    docker compose -f docker-compose.yml logs --tail=80 api >&2 || true
+    exit 1
+  fi
+  sleep 2
+done
+curl -fsS --max-time 10 http://127.0.0.1/health
 
 echo
 echo "Деплой завершён."
