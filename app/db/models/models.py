@@ -509,6 +509,11 @@ class Announcement(Base):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
     )
+    title = Column(String(200), nullable=True)
+    rental_type = Column(
+        String(16), nullable=False, default="room", server_default=text("'room'")
+    )
+    hidden = Column(Boolean, nullable=False, default=False, server_default=text("FALSE"))
     room_price = Column(Integer, nullable=False)
     total_rooms = Column(Integer, nullable=False)
     area = Column(Integer, nullable=False)
@@ -519,8 +524,12 @@ class Announcement(Base):
 
     __table_args__ = (
         CheckConstraint("room_price >= 0", name="check_announcement_price"),
-        CheckConstraint("total_rooms > 0", name="check_announcement_rooms"),
+        CheckConstraint("total_rooms >= 0", name="check_announcement_rooms"),
         CheckConstraint("area > 0", name="check_announcement_area"),
+        CheckConstraint(
+            "rental_type IN ('room', 'apartment')",
+            name="check_announcement_rental_type",
+        ),
     )
 
     user = relationship("User", back_populates="announcements")

@@ -13,7 +13,7 @@ class AddressIn(BaseModel):
     city: str = Field(..., max_length=100)
     street: str = Field(..., max_length=150)
     house_number: str = Field(..., max_length=10)
-    district: str = Field(..., max_length=100)
+    district: str = Field("", max_length=100)
     metro_station: str = Field(..., max_length=100)
     minutes_to_metro: int | None = Field(None, ge=0)
 
@@ -62,8 +62,10 @@ class PhotoOut(PhotoIn):
 
 
 class AnnouncementCreate(BaseModel):
+    title: str | None = Field(None, max_length=200)
+    rental_type: Literal["room", "apartment"] = "room"
     room_price: int = Field(..., ge=0)
-    total_rooms: int = Field(..., gt=0)
+    total_rooms: int = Field(..., ge=0)
     area: int = Field(..., gt=0)
     move_in_date: date
     description: str | None = None
@@ -71,12 +73,15 @@ class AnnouncementCreate(BaseModel):
     address: AddressIn
     rules: RulesIn | None = None
     amenities: AmenitiesIn | None = None
-    photos: list[PhotoIn] = Field(default_factory=list)
+    photos: list[PhotoIn] = Field(default_factory=list, max_length=10)
 
 
 class AnnouncementUpdate(BaseModel):
+    title: str | None = Field(None, max_length=200)
+    rental_type: Literal["room", "apartment"] | None = None
+    hidden: bool | None = None
     room_price: int | None = Field(None, ge=0)
-    total_rooms: int | None = Field(None, gt=0)
+    total_rooms: int | None = Field(None, ge=0)
     area: int | None = Field(None, gt=0)
     move_in_date: date | None = None
     description: str | None = None
@@ -84,6 +89,7 @@ class AnnouncementUpdate(BaseModel):
     address: AddressIn | None = None
     rules: RulesIn | None = None
     amenities: AmenitiesIn | None = None
+    photos: list[PhotoIn] | None = Field(None, max_length=10)
 
 
 class AnnouncementOut(BaseModel):
@@ -91,6 +97,9 @@ class AnnouncementOut(BaseModel):
 
     id: UUID
     user_id: UUID
+    title: str | None = None
+    rental_type: str = "room"
+    hidden: bool = False
     room_price: int
     total_rooms: int
     area: int
@@ -102,6 +111,7 @@ class AnnouncementOut(BaseModel):
     rules: RulesOut | None = None
     amenities: AmenitiesOut | None = None
     photos: list[PhotoOut] = Field(default_factory=list)
+    applications_count: int = 0
     owner: ProfileOut | None = None
 
 

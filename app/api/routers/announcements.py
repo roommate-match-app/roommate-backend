@@ -3,6 +3,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_user
@@ -30,6 +31,7 @@ from app.db.schemas import (
     ProfileOut,
 )
 from app.services.chat import get_or_create_match_chat
+from app.services.media import delete_media_url
 from app.services.notifications import notify
 
 router = APIRouter(prefix="/api/announcements", tags=["Объявления (UC-10)"])
@@ -44,7 +46,23 @@ def _announcement_out(db: Session, announcement: Announcement) -> AnnouncementOu
     out = AnnouncementOut.model_validate(announcement)
     owner = db.query(Profile).filter(Profile.user_id == announcement.user_id).first()
     out.owner = ProfileOut.model_validate(owner) if owner else None
+    out.applications_count = (
+        db.query(func.count(Application.id))
+        .filter(Application.announcement_id == announcement.id)
+        .scalar()
+        or 0
+    )
     return out
+
+
+def _delete_orphan_photos(db: Session, urls: set[str]) -> None:
+    """Удалить файлы, на которые больше не ссылается ни одно объявление."""
+    for url in urls:
+        still_used = (
+            db.query(AnnouncementPhoto.id).filter(AnnouncementPhoto.url == url).first()
+        )
+        if still_used is None:
+            delete_media_url(url)
 
 
 def _application_out(db: Session, application: Application) -> ApplicationOut:
@@ -122,8 +140,30 @@ def list_announcements(
         query = query.filter(Announcement.room_price <= max_price)
     if free is not None:
         query = query.filter(Announcement.free.is_(free))
+    query = query.filter(Announcement.hidden.is_(False))
     announcements = (
         query.order_by(Announcement.created_at.desc()).offset(offset).limit(limit).all()
+    )
+    return [_announcement_out(db, item) for item in announcements]
+
+
+@router.get("/mine", response_model=list[AnnouncementOut])
+def my_announcements(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[AnnouncementOut]:
+    """Все объявления текущего пользователя, включая скрытые."""
+    announcements = (
+        db.query(Announcement)
+        .options(
+            joinedload(Announcement.address),
+            joinedload(Announcement.rules),
+            joinedload(Announcement.amenities),
+            joinedload(Announcement.photos),
+        )
+        .filter(Announcement.user_id == current_user.id)
+        .order_by(Announcement.created_at.desc())
+        .all()
     )
     return [_announcement_out(db, item) for item in announcements]
 
@@ -136,6 +176,10 @@ def read_announcement(
 ) -> AnnouncementOut:
     announcement = db.get(Announcement, announcement_id)
     if announcement is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Объявление не найдено"
+        )
+    if announcement.hidden and announcement.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Объявление не найдено"
         )
@@ -158,8 +202,9 @@ def update_announcement(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Это не ваше объявление"
         )
+    old_photo_urls = {photo.url for photo in announcement.photos}
     for field, value in payload.model_dump(
-        exclude_unset=True, exclude={"address", "rules", "amenities"}
+        exclude_unset=True, exclude={"address", "rules", "amenities", "photos"}
     ).items():
         setattr(announcement, field, value)
     if payload.address is not None:
@@ -182,7 +227,15 @@ def update_announcement(
         else:
             for field, value in payload.amenities.model_dump().items():
                 setattr(announcement.amenities, field, value)
+    if "photos" in payload.model_fields_set and payload.photos is not None:
+        announcement.photos.clear()
+        db.flush()
+        for photo in payload.photos:
+            announcement.photos.append(AnnouncementPhoto(**photo.model_dump()))
     db.commit()
+    if "photos" in payload.model_fields_set and payload.photos is not None:
+        new_urls = {photo.url for photo in payload.photos}
+        _delete_orphan_photos(db, old_photo_urls - new_urls)
     db.refresh(announcement)
     return _announcement_out(db, announcement)
 
@@ -202,8 +255,11 @@ def delete_announcement(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Это не ваше объявление"
         )
+    photo_urls = [photo.url for photo in announcement.photos]
     db.delete(announcement)
     db.commit()
+    for url in photo_urls:
+        delete_media_url(url)
 
 
 @router.post(

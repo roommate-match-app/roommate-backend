@@ -1253,6 +1253,37 @@
         }
       }
     },
+    "/api/announcements/mine": {
+      "get": {
+        "tags": [
+          "Объявления (UC-10)"
+        ],
+        "summary": "My Announcements",
+        "description": "Все объявления текущего пользователя, включая скрытые.",
+        "operationId": "my_announcements_api_announcements_mine_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnnouncementOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Announcements Api Announcements Mine Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
     "/api/announcements/{announcement_id}": {
       "get": {
         "tags": [
@@ -2624,7 +2655,8 @@
           "district": {
             "type": "string",
             "maxLength": 100,
-            "title": "District"
+            "title": "District",
+            "default": ""
           },
           "metro_station": {
             "type": "string",
@@ -2649,7 +2681,6 @@
           "city",
           "street",
           "house_number",
-          "district",
           "metro_station"
         ],
         "title": "AddressIn"
@@ -2674,7 +2705,8 @@
           "district": {
             "type": "string",
             "maxLength": 100,
-            "title": "District"
+            "title": "District",
+            "default": ""
           },
           "metro_station": {
             "type": "string",
@@ -2699,7 +2731,6 @@
           "city",
           "street",
           "house_number",
-          "district",
           "metro_station"
         ],
         "title": "AddressOut"
@@ -2798,6 +2829,27 @@
       },
       "AnnouncementCreate": {
         "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "rental_type": {
+            "type": "string",
+            "enum": [
+              "room",
+              "apartment"
+            ],
+            "title": "Rental Type",
+            "default": "room"
+          },
           "room_price": {
             "type": "integer",
             "minimum": 0.0,
@@ -2805,7 +2857,7 @@
           },
           "total_rooms": {
             "type": "integer",
-            "exclusiveMinimum": 0.0,
+            "minimum": 0.0,
             "title": "Total Rooms"
           },
           "area": {
@@ -2862,6 +2914,7 @@
               "$ref": "#/components/schemas/PhotoIn"
             },
             "type": "array",
+            "maxItems": 10,
             "title": "Photos"
           }
         },
@@ -2886,6 +2939,27 @@
             "type": "string",
             "format": "uuid",
             "title": "User Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "rental_type": {
+            "type": "string",
+            "title": "Rental Type",
+            "default": "room"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
           },
           "room_price": {
             "type": "integer",
@@ -2961,6 +3035,11 @@
             "type": "array",
             "title": "Photos"
           },
+          "applications_count": {
+            "type": "integer",
+            "title": "Applications Count",
+            "default": 0
+          },
           "owner": {
             "anyOf": [
               {
@@ -2987,6 +3066,44 @@
       },
       "AnnouncementUpdate": {
         "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "rental_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "room",
+                  "apartment"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rental Type"
+          },
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden"
+          },
           "room_price": {
             "anyOf": [
               {
@@ -3003,7 +3120,7 @@
             "anyOf": [
               {
                 "type": "integer",
-                "exclusiveMinimum": 0.0
+                "minimum": 0.0
               },
               {
                 "type": "null"
@@ -3086,6 +3203,21 @@
                 "type": "null"
               }
             ]
+          },
+          "photos": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PhotoIn"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photos"
           }
         },
         "type": "object",

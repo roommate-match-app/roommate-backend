@@ -20,6 +20,9 @@ CREATE TABLE users (
 CREATE TABLE announcements (
 	id UUID DEFAULT gen_random_uuid() NOT NULL, 
 	user_id UUID NOT NULL, 
+	title VARCHAR(200), 
+	rental_type VARCHAR(16) DEFAULT 'room' NOT NULL, 
+	hidden BOOLEAN DEFAULT FALSE NOT NULL, 
 	room_price INTEGER NOT NULL, 
 	total_rooms INTEGER NOT NULL, 
 	area INTEGER NOT NULL, 
@@ -29,8 +32,9 @@ CREATE TABLE announcements (
 	free BOOLEAN DEFAULT TRUE NOT NULL, 
 	PRIMARY KEY (id), 
 	CONSTRAINT check_announcement_price CHECK (room_price >= 0), 
-	CONSTRAINT check_announcement_rooms CHECK (total_rooms > 0), 
+	CONSTRAINT check_announcement_rooms CHECK (total_rooms >= 0), 
 	CONSTRAINT check_announcement_area CHECK (area > 0), 
+	CONSTRAINT check_announcement_rental_type CHECK (rental_type IN ('room', 'apartment')), 
 	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
 );
 

@@ -9,6 +9,7 @@ from app.api.deps import get_current_admin
 from app.db.database import get_db
 from app.db.models import Announcement, Complaint, User
 from app.db.schemas import AnnouncementOut, ComplaintOut, ComplaintStatusUpdate, UserOut
+from app.services.media import delete_media_url
 
 router = APIRouter(prefix="/api/admin", tags=["Администрирование"])
 
@@ -112,5 +113,8 @@ def delete_announcement(
     announcement = db.get(Announcement, announcement_id)
     if announcement is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Объявление не найдено")
+    photo_urls = [photo.url for photo in announcement.photos]
     db.delete(announcement)
     db.commit()
+    for url in photo_urls:
+        delete_media_url(url)
