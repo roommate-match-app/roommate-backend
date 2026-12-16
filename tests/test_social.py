@@ -106,3 +106,25 @@ def test_admin_moderation(client, session_factory):
         == 200
     )
     assert client.get("/api/auth/me", headers=_auth(victim_token)).status_code == 200
+
+
+def test_admin_not_shown_in_candidates(client, session_factory):
+    admin = _register(client, "admin@example.com")
+    user = _register(client, "user@example.com")
+    admin_token, user_token = admin["access_token"], user["access_token"]
+    admin_id = client.get("/api/auth/me", headers=_auth(admin_token)).json()["id"]
+    user_id = client.get("/api/auth/me", headers=_auth(user_token)).json()["id"]
+
+    client.post("/api/profiles/me", json=_profile("male"), headers=_auth(admin_token))
+    client.post("/api/profiles/me", json=_profile("female"), headers=_auth(user_token))
+
+    with session_factory() as session:
+        account = session.query(User).filter(User.email == "admin@example.com").first()
+        account.role = "admin"
+        session.commit()
+
+    candidates_for_user = client.get("/api/candidates", headers=_auth(user_token)).json()
+    assert all(item["profile"]["user_id"] != admin_id for item in candidates_for_user)
+
+    candidates_for_admin = client.get("/api/candidates", headers=_auth(admin_token)).json()
+    assert any(item["profile"]["user_id"] == user_id for item in candidates_for_admin)

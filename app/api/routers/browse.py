@@ -34,7 +34,11 @@ def browse_candidates(
     query = (
         db.query(Profile)
         .join(User, User.id == Profile.user_id)
-        .filter(Profile.user_id != current_user.id, User.is_blocked.is_(False))
+        .filter(
+            Profile.user_id != current_user.id,
+            User.is_blocked.is_(False),
+            User.role != "admin",
+        )
         .options(
             joinedload(Profile.hobbies),
             joinedload(Profile.bad_habits),
